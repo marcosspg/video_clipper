@@ -328,6 +328,37 @@
         .btnContainer div {
             margin-bottom: 5px;
         }
+
+        .speed-control-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            justify-content: center;
+            margin-bottom: 10px;
+        }
+
+        .speed-control-row button {
+            background: #6C63FF;
+            color: white;
+            border: none;
+            padding: 6px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: bold;
+        }
+
+        .speed-control-row button:hover {
+            opacity: 0.8;
+        }
+
+        .speed-display {
+            color: var(--text-color);
+            font-weight: bold;
+            min-width: 60px;
+            text-align: center;
+        }
+
     </style>
 
 </head>
@@ -358,6 +389,13 @@
             <div class="selection-range" id="selectionRange"></div>
             <div class="marker" id="markerStart"></div>
             <div class="marker" id="markerEnd"></div>
+        </div>
+
+        <!-- Botones de control de velocidad -->
+        <div class="speed-control-row">
+            <button id="speedResetBtn" title="Reiniciar velocidad a x1">x1</button>
+            <span class="speed-display" id="speedDisplay">x1</span>
+            <button id="speedIncBtn" title="Aumentar velocidad">x2</button>
         </div>
 
         <div class="btnContainer">
@@ -411,6 +449,10 @@
         const endDecBtn = document.getElementById("endDec");
         const endIncBtn = document.getElementById("endInc");
 
+        const speedResetBtn = document.getElementById("speedResetBtn");
+        const speedIncBtn = document.getElementById("speedIncBtn");
+        const speedDisplay = document.getElementById("speedDisplay");
+
         let videoDuration = 0;
         let markerStartPct = 0;
         let markerEndPct = 100;
@@ -421,6 +463,7 @@
         let wasPlayingBeforeDrag = false;
         let clipQueue = [];
         let processingClip = false;
+        let currentPlaybackRate = 1;
 
         let shiftPressed = false;
         let controlPressed = false;
@@ -471,6 +514,22 @@
                 video.play();
             }
         };
+
+        // Control de velocidad de reproducción
+        speedResetBtn.addEventListener('click', () => {
+            currentPlaybackRate = 1;
+            video.playbackRate = currentPlaybackRate;
+            speedDisplay.textContent = 'x' + currentPlaybackRate;
+            speedIncBtn.textContent = 'x2';
+        });
+
+        speedIncBtn.addEventListener('click', () => {
+            currentPlaybackRate += 1;
+            if (currentPlaybackRate > 10) currentPlaybackRate = 2; // Reiniciar desde x2 si supera x10
+            video.playbackRate = currentPlaybackRate;
+            speedDisplay.textContent = 'x' + currentPlaybackRate;
+            speedIncBtn.textContent = 'x' + (currentPlaybackRate + 1 > 10 ? 2 : currentPlaybackRate + 1);
+        });
 
         function updateMarkers() {
             markerStart.style.left = markerStartPct + "%";
@@ -549,7 +608,7 @@
             }
             e = clamp(e + timeToChange, parseFloat(startInput.dataset.sec) + 0.1, videoDuration);
             endInput.dataset.sec = e;
-            markerEndPct = (e / videoDuration) * 100;
+            markerEndPct = (e / videoDuration) + 100;
             updateMarkers();
             const s = parseFloat(startInput.dataset.sec);
             video.currentTime = Math.max(e - 3, s);
